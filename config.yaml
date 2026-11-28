@@ -112,3 +112,8 @@ tasks:
     src:
       - "https://github.com/MetaCubeX/meta-rules-dat/raw/meta/geo/geoip/cn.list"
       - "https://github.com/MetaCubeX/meta-rules-dat/raw/meta/geo/geoip/private.list"
+
+  adobe:
+    format: "mrs srs"
+    src:
+      - "https://github.com/ignaciocastro/a-dove-is-dumb/raw/refs/heads/main/pihole.txt"
