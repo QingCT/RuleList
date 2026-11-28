@@ -117,3 +117,8 @@ tasks:
     format: "mrs srs"
     src:
       - "https://github.com/ignaciocastro/a-dove-is-dumb/raw/refs/heads/main/pihole.txt"
+
+  steamIP:
+    format: "mrs srs"
+    src:
+      - "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS32590"

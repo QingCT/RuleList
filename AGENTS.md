@@ -43,7 +43,8 @@ RuleList 是一个自动化的网络规则集构建仓库，定期从多个上�
 ### 3.2 规则下载与格式预处理
 遍历 `config.yaml` 中的每个 `tasks.<name>`：
 1. 依次下载 `src` 中的每个 URL 到 `$work_dir/$(basename "$url")`，确保末尾有换行符后追加至 `$work_dir/tmp.txt`。
-2. **文件名特殊处理**：
+2. **文件名特殊处理**（先剥离 URL 查询参数与锚点得到 `clean_filename`）：
+   - `*.json`：按 RIPEstat `announced-prefixes` JSON 格式使用 `jq` 提取 `.data.prefixes[].prefix` 列表（为空时报错退出）。
    - `pihole.txt`：自动为所有以字母或数字开头的行添加 `+.` 前缀。
    - `*.yaml`：提取 `payload:` 之后的 `- '...'` 列表项并去除单引号。
    - 其它文件：原样拼接。
@@ -77,7 +78,7 @@ RuleList 是一个自动化的网络规则集构建仓库，定期从多个上�
 
 ## 4. 配置与扩展约定（`config.yaml`）
 
-当前配置的任务：`ad`（广告域名）、`adobe`（Adobe 域名拦截，源为 `a-dove-is-dumb`）、`cn`（中国大陆域名）、`cnIP`（中国大陆 IP 段），均输出 `mrs srs`（加默认 `.txt`）。
+当前配置的任务：`ad`（广告域名）、`adobe`（Adobe 域名拦截，源为 `a-dove-is-dumb`）、`cn`（中国大陆域名）、`cnIP`（中国大陆 IP 段）、`steamIP`（Steam / Valve AS32590 IP 段，源为 RIPEstat JSON），均输出 `mrs srs`（加默认 `.txt`）。
 
 修改或新增任务时需遵守：
 - **单一类型原则**：同一个任务的 `src` 不可混放域名与 IP/CIDR（受限于首行类型推断）。

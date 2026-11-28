@@ -169,7 +169,8 @@ for task in $task_names; do
     for url in $urls; do
         echo "正在下载: $url"
         filename=$(basename "$url")
-        download_path="$work_dir/$filename"
+        clean_filename="${filename%%[?#]*}"
+        download_path="$work_dir/$clean_filename"
         
         if ! wget -q -O "$download_path" "$url"; then
             echo "错误: 下载失败 $url，退出..."
@@ -177,20 +178,29 @@ for task in $task_names; do
         fi
 
         # 处理不同格式
-        sed -i -e '$a\' "$download_path"  # 确保文件以换行符结尾
-
-        if [[ "$filename" == "pihole.txt" ]]; then
-            echo "   -> 检测到 pihole.txt，正在添加 (+.) 前缀..."
-            # 逻辑说明：
-            # s/^/+./  : 将行首 (^) 替换为 (+.)
-            # 仅对不以 # 开头的行操作，防止破坏注释
-            sed -i '/^[a-zA-Z0-9]/ s/^/+./' "$download_path"
-        fi
-
-        if [[ "$filename" == *.yaml ]]; then
-            sed -n '/^payload:/,$ { /^[[:space:]]*-[[:space:]]*/ { s/^[[:space:]]*-[[:space:]]*//; s/['\'']//g; p } }' "$download_path" >> "$work_dir/tmp.txt"
+        if [[ "$clean_filename" == *.json ]]; then
+            echo "   -> 检测到 JSON 数据源，正在提取前缀..."
+            if ! extracted=$(jq -er '[.data.prefixes[]?.prefix | select(type == "string" and length > 0)] | if length == 0 then error("empty") else .[] end' "$download_path"); then
+                echo "错误: 无法从 $url 提取有效前缀列表，退出..."
+                exit 1
+            fi
+            printf '%s\n' "$extracted" >> "$work_dir/tmp.txt"
         else
-            cat "$download_path" >> "$work_dir/tmp.txt"
+            sed -i -e '$a\' "$download_path"  # 确保文件以换行符结尾
+
+            if [[ "$clean_filename" == "pihole.txt" ]]; then
+                echo "   -> 检测到 pihole.txt，正在添加 (+.) 前缀..."
+                # 逻辑说明：
+                # s/^/+./  : 将行首 (^) 替换为 (+.)
+                # 仅对不以 # 开头的行操作，防止破坏注释
+                sed -i '/^[a-zA-Z0-9]/ s/^/+./' "$download_path"
+            fi
+
+            if [[ "$clean_filename" == *.yaml ]]; then
+                sed -n '/^payload:/,$ { /^[[:space:]]*-[[:space:]]*/ { s/^[[:space:]]*-[[:space:]]*//; s/['\'']//g; p } }' "$download_path" >> "$work_dir/tmp.txt"
+            else
+                cat "$download_path" >> "$work_dir/tmp.txt"
+            fi
         fi
     done
 

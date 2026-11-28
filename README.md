@@ -18,12 +18,13 @@
 
 ## 当前配置的规则集
 
-| 规则集  | 类型  | 说明                                 |
-| ------- | ----- | ------------------------------------ |
-| `ad`    | 域名  | 广告过滤规则，整合多个广告拦截列表   |
-| `adobe` | 域名  | Adobe 域名拦截规则（a-dove-is-dumb） |
-| `cn`    | 域名  | 中国大陆域名规则                     |
-| `cnIP`  | IP 段 | 中国大陆 IP 地址段                   |
+| 规则集    | 类型  | 说明                                      |
+| --------- | ----- | ----------------------------------------- |
+| `ad`      | 域名  | 广告过滤规则，整合多个广告拦截列表        |
+| `adobe`   | 域名  | Adobe 域名拦截规则（a-dove-is-dumb）      |
+| `cn`      | 域名  | 中国大陆域名规则                          |
+| `cnIP`    | IP 段 | 中国大陆 IP 地址段                        |
+| `steamIP` | IP 段 | Steam (Valve AS32590) 宣告的 IP 地址段    |
 
 ## 依赖
 `yq jq curl wget gunzip sha256sum python`  
@@ -68,5 +69,6 @@
 - [AdRules](https://github.com/Cats-Team/AdRules)
 - [meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat)
 - [a-dove-is-dumb](https://github.com/ignaciocastro/a-dove-is-dumb)
+- [RIPEstat](https://stat.ripe.net/)（Valve AS32590 宣告前缀）
 
 各规则源保持其原有许可证，本项目仅提供聚合和转换服务。
