@@ -30,8 +30,7 @@ PROCESS-NAME,YoukuDesktop.exe
 
 # 字节跳动 · 抖音与内容
 PROCESS-NAME,Douyin.exe
-PROCESS-PATH-REGEX,(?:^|/)抖音\.app/Contents/MacOS/[^/]+$
-PROCESS-NAME,抖音 Helper
+PROCESS-PATH-REGEX,(?:^|/)抖音\.app/Contents/
 
 # 字节跳动 · 创作工具
 PROCESS-NAME,JianyingPro.exe
@@ -48,8 +47,7 @@ PROCESS-NAME,EzvizStudio.exe
 # 长视频与弹幕
 PROCESS-NAME,QyClient.exe
 PROCESS-NAME,哔哩哔哩.exe
-PROCESS-PATH-REGEX,(?:^|/)哔哩哔哩\.app/Contents/MacOS/[^/]+$
-PROCESS-NAME,哔哩哔哩 Helper
+PROCESS-PATH-REGEX,(?:^|/)哔哩哔哩\.app/Contents/
 PROCESS-NAME,mgtv.exe
 
 # 直播
@@ -63,7 +61,7 @@ PROCESS-NAME,kwmusic.exe
 
 # 有声、播客与广播剧
 PROCESS-NAME,喜马拉雅.exe
-PROCESS-PATH-REGEX,(?:^|/)喜马拉雅\.app/Contents/MacOS/[^/]+$
+PROCESS-PATH-REGEX,(?:^|/)喜马拉雅\.app/Contents/
 
 # === 教育、办公与工具 ===
 # 网盘与同步
