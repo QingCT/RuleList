@@ -15,6 +15,10 @@ for cmd in yq jq curl wget gunzip sha256sum; do
     fi
 done
 
+# 网络请求超时与重试参数
+CURL_OPTS=(-sL -f --connect-timeout 15 --max-time 60 --retry 3 --retry-delay 2)
+WGET_OPTS=(-q --timeout=30 --tries=3 --waitretry=2)
+
 work_dir=$(yq -r '.work_dir' "$config_file")
 rm -rf "$work_dir" || true
 mkdir -p "$work_dir"
@@ -35,7 +39,7 @@ if [ -n "$GITHUB_TOKEN" ]; then
 else
   AUTH_HEADER="User-Agent: curl"
 fi
-api_response=$(curl -sL -f -H "$AUTH_HEADER" "$api_url")
+api_response=$(curl "${CURL_OPTS[@]}" -H "$AUTH_HEADER" "$api_url")
 if [ $? -ne 0 ]; then
     echo "错误: 无法连接到 API 地址 (可能是速率限制或网络问题)。"
     exit 1
@@ -62,7 +66,7 @@ if [ -z "$download_url" ] || [ "$download_url" == "null" ]; then
 fi
 
 echo "开始下载: $download_url"
-wget -q -O "$work_dir/mihomo.gz" "$download_url"
+wget "${WGET_OPTS[@]}" -O "$work_dir/mihomo.gz" "$download_url"
 if [ $? -ne 0 ]; then
     echo "错误: 下载文件失败。"
     exit 1
@@ -102,7 +106,7 @@ if yq -r '.tasks[].format' "$config_file" | grep -q "srs"; then
         sb_start=$(yq -r '.singbox.start_with' "$config_file")
         sb_end=$(yq -r '.singbox.end_with' "$config_file")
         echo "正在获取 sing-box API 信息..."
-        sb_api_response=$(curl -sL -f -H "$AUTH_HEADER" "$sb_api_url")
+        sb_api_response=$(curl "${CURL_OPTS[@]}" -H "$AUTH_HEADER" "$sb_api_url")
         if [ $? -ne 0 ] || [ -z "$sb_api_response" ]; then
             echo "错误: 无法连接 sing-box API ($sb_api_url)。"
             exit 1
@@ -114,7 +118,7 @@ if yq -r '.tasks[].format' "$config_file" | grep -q "srs"; then
         fi
         sb_url=$(echo "$sb_asset" | jq -r '.browser_download_url')
         echo "下载 sing-box: $sb_url"
-        wget -q -O "$work_dir/singbox.tar.gz" "$sb_url"
+        wget "${WGET_OPTS[@]}" -O "$work_dir/singbox.tar.gz" "$sb_url"
 
         # digest 可能为 null（旧 release），为空则跳过校验
         sb_digest=$(echo "$sb_asset" | jq -r '.digest // ""' | cut -d ':' -f 2)
@@ -173,7 +177,7 @@ for task in $task_names; do
 
         if [[ "$url" == http://* || "$url" == https://* ]]; then
             echo "正在下载: $url"
-            if ! wget -q -O "$download_path" "$url"; then
+            if ! wget "${WGET_OPTS[@]}" -O "$download_path" "$url"; then
                 echo "错误: 下载失败 $url，退出..."
                 exit 1
             fi
