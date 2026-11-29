@@ -31,7 +31,7 @@ jobs:
           export TZ='Asia/Shanghai'
           bash ./start.sh
 
-      - uses: igorjs/gh-actions-clean-workflow@v6
+      - uses: igorjs/gh-actions-clean-workflow@v8
         with:
           runs_older_than: 0
           runs_to_keep: 3 # 保留最近3次运行的工作流

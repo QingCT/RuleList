@@ -92,7 +92,7 @@ RuleList 是一个自动化的网络规则集构建仓库，定期从多个上�
   - 定时：每天 UTC `19:45`（北京时间 `03:45`）。
   - 手动：`workflow_dispatch`。
   - 推送：修改 `.github/workflows/mrs.yml`、`start.sh`、`config.yaml` 时自动触发。
-- **清理策略**：使用 `igorjs/gh-actions-clean-workflow@v6`，仅保留最近 3 次工作流运行记录。
+- **清理策略**：使用 `igorjs/gh-actions-clean-workflow@v8`，仅保留最近 3 次工作流运行记录。
 
 ## 6. 开发与验证注意事项
 
