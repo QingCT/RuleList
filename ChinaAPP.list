@@ -1,5 +1,5 @@
 # ChinaAPP
-# 国内应用直连进程清单（Android、Windows、macOS）；按应用精确匹配，不收录 AI 助手、聊天工具和通用浏览器。
+# 国内应用直连进程清单（Windows、macOS）；按应用精确匹配，不收录 AI 助手、聊天工具和通用浏览器。
 # 除了自己整理，还有以下来源
 # 1. https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/079be51298965266e62a319d2f5770622314fc10/Clash/ChinaAPP.list
 
@@ -15,7 +15,6 @@ PROCESS-NAME,Xunlei.exe
 # === 政务与金融 ===
 # 支付、证券与基金
 PROCESS-NAME,hexin.exe
-PROCESS-NAME,futunn.exe
 PROCESS-NAME,EastMoney.exe
 
 # === 综合厂商 ===
@@ -104,9 +103,4 @@ PROCESS-NAME,完美世界竞技平台.exe
 PROCESS-NAME,5EClient.exe
 
 # 国服游戏
-PROCESS-NAME,HYP.exe
 PROCESS-NAME,YuanShen.exe
-PROCESS-NAME,StarRail.exe
-PROCESS-NAME,ZenlessZoneZero.exe
-PROCESS-NAME,Wuthering Waves.exe
-PROCESS-NAME-REGEX,(?i)^HoYo.*\.exe$
