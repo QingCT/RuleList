@@ -5,7 +5,7 @@ output_dir: "./out"
 # Mihomo 配置
 mihomo:
   api_url: "https://api.github.com/repos/MetaCubeX/mihomo/releases"
-  start_with: "mihomo-linux-amd64-alpha"
+  start_with: "mihomo-linux-amd64-compatible-v"
   end_with: ".gz"
 
 # sing-box 配置（用于生成 .srs 格式规则集）
