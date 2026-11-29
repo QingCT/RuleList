@@ -19,6 +19,7 @@ RuleList 是一个自动化的网络规则集构建仓库，定期从多个上�
 ├── .github/workflows/mrs.yml  # GitHub Actions 自动化工作流（定时/手动/push 触发）
 ├── .gitattributes             # 强制所有文本与脚本文件统一使用 LF 换行符
 ├── .gitignore                 # 忽略临时目录 tmp/ 与构建产物目录 out/
+├── ChinaAPP.list              # 本地维护的国内应用进程规则列表（合并入 applications.txt）
 ├── config.yaml                # 核心配置：工具源、Git 发布策略、规则任务与内联清洗脚本
 ├── start.sh                   # 主构建与发布脚本（Bash + 内嵌 Python 3）
 ├── README.md                  # 项目说明、规则集列表、上游源致谢与许可证说明
@@ -42,17 +43,20 @@ RuleList 是一个自动化的网络规则集构建仓库，定期从多个上�
 
 ### 3.2 规则下载与格式预处理
 遍历 `config.yaml` 中的每个 `tasks.<name>`：
-1. 依次下载 `src` 中的每个 URL 到 `$work_dir/$(basename "$url")`，确保末尾有换行符后追加至 `$work_dir/tmp.txt`。
-2. **文件名特殊处理**（先剥离 URL 查询参数与锚点得到 `clean_filename`）：
+1. 依次读取 `src` 中的每一项到 `$work_dir/$clean_filename`（`http://` / `https://` 通过 `wget` 下载，其余路径按本地文件复制），确保末尾有换行符后追加至 `$work_dir/tmp.txt`。
+2. **文件名/内容特殊处理**（先剥离 URL 查询参数与锚点得到 `clean_filename`）：
    - `*.json`：按 RIPEstat `announced-prefixes` JSON 格式使用 `jq` 提取 `.data.prefixes[].prefix` 列表（为空时报错退出）。
    - `pihole.txt`：自动为所有以字母或数字开头的行添加 `+.` 前缀。
-   - `*.yaml`：提取 `payload:` 之后的 `- '...'` 列表项并去除单引号。
+   - `*.yaml` 或包含 `payload:` 行的文件（如 Loyalsoldier 的 `applications.txt`）：提取 `payload:` 之后的 `- ...` 列表项并去除首尾引号。
    - 其它文件：原样拼接。
 3. 清理 `#` 注释行、空行与行首尾空白。
 
 ### 3.3 类型推断与语义处理
-脚本通过检查合并后 `tmp.txt` 的**第一行**自动判定任务类型：
+支持在任务中显式指定 `behavior: "classical"`；未指定时通过检查合并后 `tmp.txt` 的**第一行**自动判定任务类型：
 
+- **`behavior: "classical"`**：
+  - 去除注释与空行，精确去重后按大小写不敏感顺序稳定排序。
+  - 当 `format` 包含 `yaml` 时，以 Clash YAML 格式（`payload:\n  - ...`，含 YAML 特殊字符时自动单引号转义）写入 `${task}.txt`；否则输出纯文本。
 - **包含 `:` 或 `/`** → 判定为 `behavior="ipcidr"`：
   - 使用 Python `ipaddress.ip_network(..., strict=False)` 解析 IPv4/IPv6，忽略非法行。
   - 调用 `ipaddress.collapse_addresses()` 去除包含关系并合并相邻网段，排序输出。
@@ -78,7 +82,7 @@ RuleList 是一个自动化的网络规则集构建仓库，定期从多个上�
 
 ## 4. 配置与扩展约定（`config.yaml`）
 
-当前配置的任务：`ad`（广告域名）、`adobe`（Adobe 域名拦截，源为 `a-dove-is-dumb`）、`cn`（中国大陆域名）、`cnIP`（中国大陆 IP 段）、`steamIP`（Steam / Valve AS32590 IP 段，源为 RIPEstat JSON），均输出 `mrs srs`（加默认 `.txt`）。
+当前配置的任务：`ad`（广告域名）、`adobe`（Adobe 域名拦截，源为 `a-dove-is-dumb`）、`cn`（中国大陆域名）、`cnIP`（中国大陆 IP 段）、`steamIP`（Steam / Valve AS32590 IP 段，源为 RIPEstat JSON），均输出 `mrs srs`（加默认 `.txt`）；以及 `applications`（`behavior: "classical"`、`format: "yaml"`，合并 Loyalsoldier `applications.txt` 与本地 `ChinaAPP.list`，仅输出 Clash YAML 格式的 `applications.txt`）。
 
 修改或新增任务时需遵守：
 - **单一类型原则**：同一个任务的 `src` 不可混放域名与 IP/CIDR（受限于首行类型推断）。
@@ -91,7 +95,7 @@ RuleList 是一个自动化的网络规则集构建仓库，定期从多个上�
 - **触发条件**：
   - 定时：每天 UTC `19:45`（北京时间 `03:45`）。
   - 手动：`workflow_dispatch`。
-  - 推送：修改 `.github/workflows/mrs.yml`、`start.sh`、`config.yaml` 时自动触发。
+  - 推送：修改 `.github/workflows/mrs.yml`、`start.sh`、`config.yaml`、`ChinaAPP.list` 时自动触发。
 - **清理策略**：使用 `igorjs/gh-actions-clean-workflow@v8`，仅保留最近 3 次工作流运行记录。
 
 ## 6. 开发与验证注意事项

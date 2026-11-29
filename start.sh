@@ -167,14 +167,23 @@ for task in $task_names; do
     export CUSTOM_SCRIPT="$custom_script_content"
 
     for url in $urls; do
-        echo "正在下载: $url"
         filename=$(basename "$url")
         clean_filename="${filename%%[?#]*}"
         download_path="$work_dir/$clean_filename"
-        
-        if ! wget -q -O "$download_path" "$url"; then
-            echo "错误: 下载失败 $url，退出..."
-            exit 1
+
+        if [[ "$url" == http://* || "$url" == https://* ]]; then
+            echo "正在下载: $url"
+            if ! wget -q -O "$download_path" "$url"; then
+                echo "错误: 下载失败 $url，退出..."
+                exit 1
+            fi
+        else
+            echo "正在读取本地文件: $url"
+            if [ ! -f "$url" ]; then
+                echo "错误: 找不到本地文件 $url，退出..."
+                exit 1
+            fi
+            cp "$url" "$download_path"
         fi
 
         # 处理不同格式
@@ -196,8 +205,8 @@ for task in $task_names; do
                 sed -i '/^[a-zA-Z0-9]/ s/^/+./' "$download_path"
             fi
 
-            if [[ "$clean_filename" == *.yaml ]]; then
-                sed -n '/^payload:/,$ { /^[[:space:]]*-[[:space:]]*/ { s/^[[:space:]]*-[[:space:]]*//; s/['\'']//g; p } }' "$download_path" >> "$work_dir/tmp.txt"
+            if [[ "$clean_filename" == *.yaml ]] || grep -q '^[[:space:]]*payload:[[:space:]]*$' "$download_path"; then
+                sed -n '/^[[:space:]]*payload:[[:space:]]*$/,$ { /^[[:space:]]*-[[:space:]]*/ { s/^[[:space:]]*-[[:space:]]*//; s/^['\''"]//; s/['\''"]$//; p } }' "$download_path" >> "$work_dir/tmp.txt"
             else
                 cat "$download_path" >> "$work_dir/tmp.txt"
             fi
@@ -208,11 +217,73 @@ for task in $task_names; do
     echo "字典序排序、去重 (智能语义过滤)"
     sed -i -e '/^[[:space:]]*#/d' -e '/^[[:space:]]*$/d' -e 's/^[[:space:]]*//;s/[[:space:]]*$//' "$work_dir/tmp.txt"
 
-    # 读取第一行用于判断类型
+    task_behavior=$(yq -r ".tasks.$task.behavior // \"\"" "$config_file")
+    task_format_raw=$(yq -r ".tasks.$task.format // \"mrs\"" "$config_file")
+
+    # 读取第一行用于自动判断类型
     first_line=$(head -n 1 "$work_dir/tmp.txt")
 
+    if [ "$task_behavior" == "classical" ]; then
+        echo "类型：Classical 规则列表"
+        behavior="classical"
+        python3 - "$work_dir/tmp.txt" "$output_file" "$task_format_raw" <<-'EOF'
+import sys
+
+input_path, output_path, format_raw = sys.argv[1], sys.argv[2], sys.argv[3]
+formats = set(format_raw.split())
+
+def format_yaml_item(rule: str) -> str:
+    # 含 YAML 特殊字符或控制语义时使用单引号包裹，避免破坏解析
+    needs_quote = (
+        ": " in rule
+        or " #" in rule
+        or rule.startswith(("-", "?", ":", "[", "]", "{", "}", ",", "&", "*", "!", "|", ">", "'", '"', "%", "@", "`"))
+        or rule.endswith(":")
+    )
+    if needs_quote:
+        escaped = rule.replace("'", "''")
+        return f"  - '{escaped}'"
+    return f"  - {rule}"
+
+try:
+    seen = set()
+    rules = []
+    with open(input_path, 'r', encoding='utf-8') as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith('#'):
+                continue
+            if line not in seen:
+                seen.add(line)
+                rules.append(line)
+
+    # 大小写不敏感稳定排序，区分大小写的不同条目均保留
+    rules.sort(key=lambda s: (s.lower(), s))
+
+    with open(output_path, 'w', encoding='utf-8', newline='\n') as f:
+        if 'yaml' in formats:
+            f.write("payload:\n")
+            for r in rules:
+                f.write(format_yaml_item(r) + "\n")
+        else:
+            for r in rules:
+                f.write(r + "\n")
+except FileNotFoundError:
+    print(f"错误: 找不到文件 {input_path}")
+    sys.exit(1)
+except Exception as e:
+    print(f"发生未知错误: {e}")
+    sys.exit(1)
+EOF
+        if [ $? -eq 0 ]; then
+            echo "生成文件: $output_file (总行数: $(wc -l < "$output_file"))"
+        else
+            echo "错误：Classical 规则脚本执行失败"
+            exit 1
+        fi
+
     # 判断逻辑：如果包含 冒号(:) 或者 斜杠(/)，认为是 IP段
-    if [[ "$first_line" =~ [:/] ]]; then
+    elif [[ "$first_line" =~ [:/] ]]; then
         echo "类型：IP/CIDR 网段 (启用语义合并)"
         behavior="ipcidr"
         # 使用 Python ipaddress 模块进行 CIDR 合并
@@ -389,7 +460,7 @@ EOF
 
 
     # 按任务配置的 format 列表（空格分隔，如 "mrs srs"）依次生成
-    formats=$(yq -r ".tasks.$task.format // \"mrs\"" "$config_file" | tr ' ' '\n' | sed '/^$/d')
+    formats=$(printf '%s\n' "$task_format_raw" | tr ' ' '\n' | sed '/^$/d')
 
     for fmt in $formats; do
         if [ "$fmt" == "mrs" ]; then
@@ -484,6 +555,8 @@ EOF
                 exit 1
             fi
             echo "生成文件: ${task}.srs (文件大小: $(du -h "$output_dir/${task}.srs" | awk '{print $1}'))"
+        elif [ "$fmt" == "yaml" ] || [ "$fmt" == "txt" ]; then
+            echo "保留纯文本/YAML 输出: ${task}.txt"
         else
             echo "警告: 未知格式 $fmt，跳过。"
         fi

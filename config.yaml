@@ -122,3 +122,10 @@ tasks:
     format: "mrs srs"
     src:
       - "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS32590"
+
+  applications:
+    behavior: "classical"
+    format: "yaml"
+    src:
+      - "https://raw.githubusercontent.com/Loyalsoldier/clash-rules/release/applications.txt"
+      - "./ChinaAPP.list"

@@ -10,6 +10,7 @@ on:
       - ".github/workflows/mrs.yml"
       - "start.sh"
       - "config.yaml"
+      - "ChinaAPP.list"
 
 jobs:
   update:
